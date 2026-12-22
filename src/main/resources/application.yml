@@ -1,6 +1,9 @@
 spring:
   application:
     name: vaultcore
+  autoconfigure:
+    # We verify passwords ourselves; stops Boot creating a default user with a random password.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/vaultcore}
     username: ${DB_USER:vaultcore}
@@ -16,6 +19,13 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+
+vaultcore:
+  jwt:
+    # Dev-only default so the app starts locally. In any real deployment set JWT_SECRET (32+ chars).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    access-ttl: 15m
+    refresh-ttl: 7d
 
 server:
   error:
