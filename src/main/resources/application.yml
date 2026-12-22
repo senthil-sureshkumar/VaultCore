@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: vaultcore
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vaultcore}
+    username: ${DB_USER:vaultcore}
+    password: ${DB_PASSWORD:vaultcore}
+  jpa:
+    hibernate:
+      # Flyway owns the schema. Hibernate only verifies that entities match it.
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
