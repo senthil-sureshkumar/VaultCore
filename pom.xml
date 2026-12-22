@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Newer than Spring Boot's managed 1.21.0: Docker Engine 29 rejects the old Docker API version it used. -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>
