@@ -26,6 +26,10 @@ vaultcore:
     secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     access-ttl: 15m
     refresh-ttl: 7d
+  # Optional: if both are set, an ADMIN user is created at startup (if missing). Dev convenience only.
+  bootstrap-admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
 
 server:
   error:
