@@ -118,7 +118,28 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
         ResponseEntity<String> response = api.call(HttpMethod.GET, "/api/accounts/not-a-uuid",
                 alice.accessToken(), null, String.class);
 
-        assertThat(response.getStatusCode().is4xxClientError()).isTrue();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).doesNotContain("Exception").doesNotContain("at com.");
+    }
+
+    @Test
+    void unknownUrlIs404AsJsonNotAStackTrace() {
+        Session alice = api.registerCustomer();
+
+        ResponseEntity<ApiError> response = api.call(HttpMethod.GET, "/api/does-not-exist",
+                alice.accessToken(), null, ApiError.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().status()).isEqualTo(404);
+    }
+
+    @Test
+    void wrongHttpMethodIs405() {
+        Session alice = api.registerCustomer();
+
+        ResponseEntity<ApiError> response = api.call(HttpMethod.DELETE, "/api/accounts",
+                alice.accessToken(), null, ApiError.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
     }
 }
