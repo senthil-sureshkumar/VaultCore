@@ -1,6 +1,9 @@
 package com.vaultcore.support;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vaultcore.account.dto.AccountResponse;
+import com.vaultcore.transfer.dto.TransferRequest;
+import com.vaultcore.transfer.dto.TransferResponse;
 import com.vaultcore.account.dto.CreateAccountRequest;
 import com.vaultcore.auth.dto.LoginRequest;
 import com.vaultcore.auth.dto.RegisterRequest;
@@ -40,6 +43,8 @@ public class TestApi {
     private UserRepository users;
     @Autowired
     private PasswordEncoder encoder;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     public <T> ResponseEntity<T> call(HttpMethod method, String path, String accessToken, Object body,
                                       Class<T> responseType) {
@@ -71,6 +76,51 @@ public class TestApi {
     public DepositResponse deposit(Session admin, UUID accountId, long amountMinor) {
         return call(HttpMethod.POST, "/api/admin/accounts/" + accountId + "/deposit", admin.accessToken(),
                 new DepositRequest(amountMinor), DepositResponse.class).getBody();
+    }
+
+    /** POST /api/transfers. Returns the raw body so error responses can be inspected too. */
+    public ResponseEntity<String> transferRaw(Session caller, String idempotencyKey, Object body) {
+        HttpHeaders headers = new HttpHeaders();
+        if (caller != null) {
+            headers.setBearerAuth(caller.accessToken());
+        }
+        if (idempotencyKey != null) {
+            headers.set("Idempotency-Key", idempotencyKey);
+        }
+        return rest.exchange("/api/transfers", HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+    }
+
+    public ResponseEntity<String> transfer(Session caller, String idempotencyKey, UUID from, UUID to, long amountMinor) {
+        return transferRaw(caller, idempotencyKey, new TransferRequest(from, to, amountMinor));
+    }
+
+    public TransferResponse parseTransfer(ResponseEntity<String> response) {
+        try {
+            return objectMapper.readValue(response.getBody(), TransferResponse.class);
+        } catch (Exception e) {
+            throw new IllegalStateException("Not a transfer response: " + response.getBody(), e);
+        }
+    }
+
+    public long balanceOf(Session owner, UUID accountId) {
+        return call(HttpMethod.GET, "/api/accounts/" + accountId, owner.accessToken(), null,
+                AccountResponse.class).getBody().balanceMinor();
+    }
+
+    /** A customer with one funded account, ready to send money. */
+    public record FundedAccount(Session owner, AccountResponse account) {
+        public UUID id() {
+            return account.id();
+        }
+    }
+
+    public FundedAccount fundedAccount(Session admin, String currency, long balanceMinor) {
+        Session owner = registerCustomer();
+        AccountResponse account = openAccount(owner, currency);
+        if (balanceMinor > 0) {
+            deposit(admin, account.id(), balanceMinor);
+        }
+        return new FundedAccount(owner, account);
     }
 
     private String login(String email) {
