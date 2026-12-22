@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 public class JwtService {
 
     private static final String ROLE_CLAIM = "role";
+    private static final String ALGORITHM = "HS256";
 
     private final SecretKey key;
     private final JwtProperties properties;
@@ -40,7 +41,9 @@ public class JwtService {
                 .claim(ROLE_CLAIM, user.getRole().name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(properties.accessTtl())))
-                .signWith(key)
+                // Pinned on purpose: without an explicit algorithm JJWT picks HS256/384/512 from the
+                // key LENGTH, so changing the secret would silently change the token format.
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -50,12 +53,16 @@ public class JwtService {
      * @throws JwtException if the token is tampered with, expired or malformed
      */
     public AuthenticatedUser parseAccessToken(String token) {
-        var claims = Jwts.parser()
+        var jws = Jwts.parser()
                 .verifyWith(key)
                 .clock(() -> Date.from(clock.instant()))
                 .build()
-                .parseSignedClaims(token)
-                .getPayload();
+                .parseSignedClaims(token);
+        // Only accept the algorithm we issue. Anything else is not one of our tokens.
+        if (!ALGORITHM.equals(jws.getHeader().getAlgorithm())) {
+            throw new JwtException("Unexpected signing algorithm");
+        }
+        var claims = jws.getPayload();
         try {
             return new AuthenticatedUser(UUID.fromString(claims.getSubject()),
                     Role.valueOf(claims.get(ROLE_CLAIM, String.class)));

@@ -60,6 +60,56 @@ class JwtServiceTest {
     }
 
     @Test
+    void tokenWithExtraCharacterAppendedIsRejected() {
+        JwtService service = serviceAt(T0, SECRET);
+        String token = service.generateAccessToken(userWithId(UUID.randomUUID(), Role.CUSTOMER));
+
+        assertThatThrownBy(() -> service.parseAccessToken(token + "x")).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void tokenWithAlteredPayloadIsRejected() {
+        JwtService service = serviceAt(T0, SECRET);
+        String token = service.generateAccessToken(userWithId(UUID.randomUUID(), Role.CUSTOMER));
+        String[] parts = token.split("\\.");
+        // Swap in a payload claiming ADMIN but keep the original signature.
+        String forgedPayload = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+                ("{\"sub\":\"" + UUID.randomUUID() + "\",\"role\":\"ADMIN\",\"exp\":9999999999}")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String forged = parts[0] + "." + forgedPayload + "." + parts[2];
+
+        assertThatThrownBy(() -> service.parseAccessToken(forged)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void appendedCharactersNeverValidateEvenWithALongSecret() {
+        // 60+ byte secret: before the algorithm was pinned this silently produced HS384 tokens,
+        // whose 64-char signature let the Base64 decoder ignore one dangling extra character.
+        JwtService service = serviceAt(T0, "a-much-longer-secret-a-much-longer-secret-a-much-longer-secret-1234");
+
+        for (int i = 0; i < 100; i++) {
+            String token = service.generateAccessToken(userWithId(UUID.randomUUID(), Role.CUSTOMER));
+            for (String suffix : new String[]{"x", "A", "-"}) {
+                assertThatThrownBy(() -> service.parseAccessToken(token + suffix)).isInstanceOf(JwtException.class);
+            }
+        }
+    }
+
+    @Test
+    void tokensSignedWithADifferentHmacAlgorithmAreRejected() {
+        JwtService service = serviceAt(T0, "a-much-longer-secret-a-much-longer-secret-a-much-longer-secret-1234");
+        var key = io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                "a-much-longer-secret-a-much-longer-secret-a-much-longer-secret-1234"
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String hs512Token = io.jsonwebtoken.Jwts.builder()
+                .subject(UUID.randomUUID().toString()).claim("role", "CUSTOMER")
+                .expiration(java.util.Date.from(T0.plus(Duration.ofMinutes(5))))
+                .signWith(key, io.jsonwebtoken.Jwts.SIG.HS512).compact();
+
+        assertThatThrownBy(() -> service.parseAccessToken(hs512Token)).isInstanceOf(JwtException.class);
+    }
+
+    @Test
     void shortSecretIsRefusedAtStartup() {
         assertThatThrownBy(() -> serviceAt(T0, "too-short")).isInstanceOf(IllegalStateException.class);
     }
