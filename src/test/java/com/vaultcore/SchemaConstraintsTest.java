@@ -26,7 +26,7 @@ class SchemaConstraintsTest extends AbstractIntegrationTest {
     private UUID newAccount(UUID owner, long balance) {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO accounts (id, owner_id, account_number, currency, cached_balance) "
-                + "VALUES (?, ?, ?, 'INR', ?)", id, owner, "AC-" + id, balance);
+                + "VALUES (?, ?, ?, 'INR', ?)", id, owner, "T" + id.toString().replace("-", ""), balance);
         return id;
     }
 
@@ -39,9 +39,10 @@ class SchemaConstraintsTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void systemAccountIsSeeded() {
-        Integer count = jdbc.queryForObject("SELECT count(*) FROM accounts WHERE is_system", Integer.class);
-        assertThat(count).isEqualTo(1);
+    void oneSystemAccountIsSeededPerSupportedCurrency() {
+        var currencies = jdbc.queryForList(
+                "SELECT currency FROM accounts WHERE is_system ORDER BY currency", String.class);
+        assertThat(currencies).containsExactly("EUR", "INR", "USD");
     }
 
     @Test
