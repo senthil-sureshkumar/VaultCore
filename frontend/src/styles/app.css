@@ -1,0 +1,811 @@
+/* ───────── Tokens ─────────
+   Harbour teal is the vault; brass is used once per screen for the thing to act on. */
+:root {
+  --teal-950: #0b2830;
+  --teal-900: #123c47;
+  --teal-700: #1d5b69;
+  --teal-100: #d6e4e4;
+  --mist: #e9eeec;
+  --paper: #fafbfa;
+  --ink: #14262b;
+  --ink-soft: #4a5f64;
+  --line: #cdd8d6;
+  --brass: #f2b33d;
+  --brass-deep: #b97f0c;
+  --credit: #1d7a55;
+  --debit: #a8372c;
+  --warn-bg: #fbf0d6;
+  --error-bg: #f8e3df;
+  --ok-bg: #dcefe5;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Public Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --radius: 6px;
+  --measure: 56rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 700;
+  font-variation-settings: 'wdth' 90;
+  margin-bottom: 1.25rem;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 650;
+  margin: 2.25rem 0 0.75rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--teal-700);
+  text-underline-offset: 3px;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  background: var(--paper);
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius);
+  z-index: 10;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* ───────── Shell ───────── */
+.topbar {
+  background: var(--teal-900);
+  color: var(--paper);
+}
+
+.topbar-inner {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--paper);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.brand-mark {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 3px solid var(--brass);
+  position: relative;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+  white-space: nowrap;
+}
+
+.nav a {
+  color: var(--teal-100);
+  text-decoration: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius);
+  font-weight: 550;
+}
+.nav a:hover {
+  background: var(--teal-700);
+}
+.nav a.active {
+  color: var(--paper);
+  box-shadow: inset 0 -3px 0 var(--brass);
+  border-radius: 0;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.who-email {
+  color: var(--teal-100);
+  font-size: 0.9rem;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.narrow {
+  max-width: 30rem;
+}
+
+.crumbs {
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* ───────── Buttons and fields ───────── */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.65rem 1.1rem;
+  min-height: 2.75rem;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--teal-900);
+  background: transparent;
+  color: var(--teal-900);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+}
+.button:hover:not(:disabled) {
+  background: var(--teal-100);
+}
+.button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button-primary {
+  background: var(--teal-900);
+  color: var(--paper);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--teal-700);
+}
+
+.button-quiet {
+  border-color: transparent;
+}
+.topbar .button-quiet {
+  color: var(--teal-100);
+  border-color: var(--teal-700);
+  min-height: 2.25rem;
+  padding: 0.3rem 0.8rem;
+}
+.topbar .button-quiet:hover:not(:disabled) {
+  background: var(--teal-700);
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+input,
+select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  padding: 0.65rem 0.8rem;
+  min-height: 2.75rem;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+}
+input:hover,
+select:hover {
+  border-color: var(--teal-700);
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 0;
+  border-color: var(--teal-900);
+}
+input[aria-invalid='true'] {
+  border-color: var(--debit);
+}
+
+.field-hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+.field-error {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  color: var(--debit);
+  font-weight: 550;
+}
+
+.input-with-button {
+  display: flex;
+  gap: 0.5rem;
+}
+.input-with-button .button {
+  white-space: nowrap;
+}
+
+.inline-form-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.inline-form-row select {
+  width: auto;
+  min-width: 9rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+/* ───────── Notes ───────── */
+.note {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius);
+  border-left: 4px solid;
+  margin: 0.75rem 0;
+}
+.note-error {
+  background: var(--error-bg);
+  border-color: var(--debit);
+}
+.note-warn {
+  background: var(--warn-bg);
+  border-color: var(--brass-deep);
+}
+.note-ok {
+  background: var(--ok-bg);
+  border-color: var(--credit);
+}
+
+.badge {
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 0.15rem 0.55rem;
+  border-radius: 99px;
+}
+.badge-warn {
+  background: var(--warn-bg);
+  color: #6d4a05;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink-soft);
+}
+.loading-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--teal-700);
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+.empty {
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 1rem 0;
+}
+.empty-title {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 1.15rem;
+  margin: 0 0 0.25rem;
+}
+.empty-body {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+/* ───────── The vault panel: the one dark block on the dashboard ───────── */
+.vault-panel {
+  background: var(--teal-900);
+  color: var(--paper);
+  border-radius: 10px;
+  padding: 1.4rem 1.6rem 1.5rem;
+  margin: 0 0 1.75rem;
+  position: relative;
+  overflow: hidden;
+}
+.vault-panel::after {
+  content: '';
+  position: absolute;
+  right: -3.5rem;
+  top: -3.5rem;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  border: 14px solid var(--teal-700);
+  box-shadow: 0 0 0 14px var(--teal-950) inset;
+  opacity: 0.55;
+}
+.vault-panel-label {
+  color: var(--teal-100);
+  margin: 0 0 0.4rem;
+  position: relative;
+  z-index: 1;
+}
+.vault-totals {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.25rem;
+  position: relative;
+  z-index: 1;
+}
+.vault-total-amount {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 5vw, 2.7rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.vault-total-currency {
+  margin-left: 0.5rem;
+  color: var(--brass);
+  font-weight: 650;
+}
+
+/* ───────── Ledger rows: ruled lines instead of cards ───────── */
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--ink);
+}
+.ledger > li {
+  border-bottom: 1px solid var(--line);
+}
+.ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+a.ledger-row:hover {
+  background: var(--paper);
+}
+.ledger-row-static {
+  border-bottom: 0;
+}
+.ledger-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ledger-title {
+  font-weight: 600;
+}
+.ledger-sub {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-amount {
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.amount-credit {
+  color: var(--credit);
+}
+.amount-debit {
+  color: var(--debit);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+.pager-status {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.inline-form {
+  margin-top: 2.5rem;
+}
+
+.section {
+  border-top: 1.5px solid var(--ink);
+  margin-top: 2.5rem;
+}
+.section > h2 {
+  margin-top: 1.25rem;
+}
+
+.plain-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+
+/* ───────── Account header ───────── */
+.account-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.account-head h1 {
+  margin-bottom: 0.2rem;
+}
+.account-number {
+  margin: 0;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.account-balance {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+.account-balance-label {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.account-balance-amount {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ───────── Send money ───────── */
+.summary {
+  margin: 0;
+  border-top: 1.5px solid var(--ink);
+}
+.summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.summary dt {
+  color: var(--ink-soft);
+}
+.summary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.summary-amount {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sending {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.sending p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.receipt {
+  max-width: 30rem;
+}
+.receipt-amount {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 7vw, 3.2rem);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.lede {
+  color: var(--ink-soft);
+  max-width: 34rem;
+}
+
+/* ───────── The dial ───────── */
+.dial {
+  width: 6rem;
+  height: 6rem;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+.sending .dial {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin: 0;
+}
+.dial-ring {
+  fill: var(--teal-900);
+}
+.dial-ticks line {
+  stroke: var(--brass);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.dial-core {
+  fill: var(--teal-950);
+  stroke: var(--brass);
+  stroke-width: 3;
+}
+.dial-check {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+}
+.dial-ticks {
+  transform-origin: 48px 48px;
+}
+.dial-turning .dial-ticks {
+  animation: spin 1.1s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+.dial-locked .dial-ticks {
+  animation: dial-settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dial-locked .dial-check {
+  animation: draw-check 0.35s 0.55s ease-out forwards;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dial-settle {
+  from {
+    transform: rotate(-200deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ───────── Sign in and register ───────── */
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(18rem, 5fr) 6fr;
+}
+.auth-aside {
+  background: var(--teal-900);
+  color: var(--paper);
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+}
+.auth-dial {
+  width: min(100%, 22rem);
+  fill: none;
+}
+.auth-dial-ring {
+  stroke: var(--teal-700);
+  stroke-width: 2;
+}
+.auth-dial-tick {
+  stroke: var(--brass);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.auth-dial-hub {
+  fill: var(--brass);
+}
+.auth-aside-line {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  max-width: 16rem;
+  margin: 0;
+}
+.auth-main {
+  padding: 4rem clamp(1.25rem, 6vw, 5rem);
+  max-width: 34rem;
+  align-self: center;
+}
+.auth-switch {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 720px) {
+  /* brand and sign-out share the first row; the nav gets its own full-width row */
+  .topbar-inner {
+    gap: 0.5rem 1rem;
+  }
+  .who {
+    margin-left: auto;
+  }
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .vault-panel::after {
+    width: 7rem;
+    height: 7rem;
+    right: -2.75rem;
+    top: -2.75rem;
+    border-width: 10px;
+    box-shadow: none;
+  }
+  .auth {
+    grid-template-columns: 1fr;
+  }
+  .auth-aside {
+    padding: 1.25rem 1.5rem;
+    flex-direction: row;
+    align-items: center;
+  }
+  .auth-dial {
+    width: 4.5rem;
+    flex: none;
+  }
+  .auth-aside-line {
+    font-size: 1.05rem;
+  }
+  .auth-main {
+    padding: 2rem 1.5rem 3rem;
+  }
+  .who-email {
+    display: none;
+  }
+  .ledger-row {
+    padding-inline: 0;
+  }
+  .account-balance {
+    text-align: left;
+  }
+  .input-with-button {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .dial-check {
+    stroke-dashoffset: 0;
+  }
+}
