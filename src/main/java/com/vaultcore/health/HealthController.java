@@ -1,5 +1,8 @@
 package com.vaultcore.health;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = "Health", description = "Is the service up?")
+@SecurityRequirements
 public class HealthController {
 
     private final JdbcTemplate jdbcTemplate;
@@ -18,6 +23,7 @@ public class HealthController {
         this.redisTemplate = redisTemplate;
     }
 
+    @Operation(summary = "Check the API, database and Redis (200 if all are up, 503 otherwise)")
     @GetMapping("/api/health")
     public ResponseEntity<HealthResponse> health() {
         boolean dbUp = checkDatabase();

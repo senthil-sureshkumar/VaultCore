@@ -1,5 +1,7 @@
 package com.vaultcore.audit;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vaultcore.common.web.PageResponse;
 import jakarta.validation.constraints.Max;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Read-only, admin-only (the /api/admin/** rule in SecurityConfig). Newest first. */
 @RestController
 @RequestMapping("/api/admin/audit-log")
+@Tag(name = "Admin", description = "Admin-only: deposits, reconciliation and the audit log")
 public class AuditLogController {
 
     private final JdbcTemplate jdbc;
@@ -29,6 +32,7 @@ public class AuditLogController {
         this.objectMapper = objectMapper;
     }
 
+    @Operation(summary = "Read the audit log, newest first, optionally filtered by action")
     @GetMapping
     public PageResponse<AuditLogEntry> list(
             @RequestParam(required = false) @Size(max = 50) String action,

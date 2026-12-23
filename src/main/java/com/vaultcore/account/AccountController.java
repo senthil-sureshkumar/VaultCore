@@ -1,5 +1,7 @@
 package com.vaultcore.account;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.vaultcore.account.dto.AccountLookupResponse;
 import com.vaultcore.account.dto.AccountResponse;
 import com.vaultcore.account.dto.CreateAccountRequest;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/accounts")
+@Tag(name = "Accounts", description = "Open and view your own bank accounts")
 public class AccountController {
 
     private final AccountService accountService;
@@ -30,6 +33,7 @@ public class AccountController {
     }
 
     /** The owner always comes from the verified JWT, never from the request body. */
+    @Operation(summary = "Open a new account in INR, USD or EUR")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse create(@AuthenticationPrincipal AuthenticatedUser user,
@@ -37,12 +41,14 @@ public class AccountController {
         return accountService.create(user.userId(), request.currency());
     }
 
+    @Operation(summary = "List my accounts with balances")
     @GetMapping
     public List<AccountResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return accountService.listOwnedBy(user.userId());
     }
 
     /** Rate limited per user (see RateLimitFilter): otherwise it could be used to enumerate account numbers. */
+    @Operation(summary = "Find an account by its number (to address a transfer)")
     @GetMapping("/lookup")
     public AccountLookupResponse lookup(
             @RequestParam @Pattern(regexp = "VC\\d{12}", message = "must look like VC followed by 12 digits")
@@ -50,6 +56,7 @@ public class AccountController {
         return accountService.lookup(accountNumber);
     }
 
+    @Operation(summary = "Get one of my accounts")
     @GetMapping("/{id}")
     public AccountResponse get(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         return accountService.getOwned(id, user.userId());
