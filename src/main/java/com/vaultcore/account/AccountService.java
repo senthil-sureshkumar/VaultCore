@@ -1,9 +1,12 @@
 package com.vaultcore.account;
 
 import com.vaultcore.account.dto.AccountResponse;
+import com.vaultcore.audit.AuditActions;
+import com.vaultcore.audit.AuditService;
 import com.vaultcore.common.exception.ApiException;
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,16 +16,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private final AccountRepository accounts;
+    private final AuditService audit;
     private final SecureRandom random = new SecureRandom();
 
-    public AccountService(AccountRepository accounts) {
+    public AccountService(AccountRepository accounts, AuditService audit) {
         this.accounts = accounts;
+        this.audit = audit;
     }
 
     @Transactional
     public AccountResponse create(UUID ownerId, String currency) {
-        Account account = new Account(ownerId, newAccountNumber(), currency);
-        return AccountResponse.from(accounts.save(account));
+        Account account = accounts.save(new Account(ownerId, newAccountNumber(), currency));
+        audit.record(ownerId, AuditActions.ACCOUNT_CREATED, "ACCOUNT", account.getId().toString(),
+                Map.of("currency", currency));
+        return AccountResponse.from(account);
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.vaultcore.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -11,6 +12,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * Real databases catch things H2 would hide (constraints, triggers, locking behaviour).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Most tests log in dozens of times from one address. RateLimitIntegrationTest turns limiting back on.
+@TestPropertySource(properties = "vaultcore.rate-limit.enabled=false")
 @Testcontainers
 public abstract class AbstractIntegrationTest {
 

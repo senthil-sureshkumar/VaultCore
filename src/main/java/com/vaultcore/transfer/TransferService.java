@@ -3,6 +3,8 @@ package com.vaultcore.transfer;
 import com.vaultcore.account.Account;
 import com.vaultcore.account.AccountRepository;
 import com.vaultcore.account.AccountStatus;
+import com.vaultcore.audit.AuditActions;
+import com.vaultcore.audit.AuditService;
 import com.vaultcore.common.exception.ApiException;
 import com.vaultcore.ledger.Direction;
 import com.vaultcore.ledger.LedgerEntry;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,11 +35,14 @@ public class TransferService {
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final LedgerEntryRepository ledger;
+    private final AuditService audit;
 
-    public TransferService(AccountRepository accounts, TransferRepository transfers, LedgerEntryRepository ledger) {
+    public TransferService(AccountRepository accounts, TransferRepository transfers, LedgerEntryRepository ledger,
+                           AuditService audit) {
         this.accounts = accounts;
         this.transfers = transfers;
         this.ledger = ledger;
+        this.audit = audit;
     }
 
     /**
@@ -123,6 +129,11 @@ public class TransferService {
         // 9. Update the cached balances (atomic SQL; safe because we hold the locks and checked the balance).
         accounts.addToBalance(fromId, -amount);
         accounts.addToBalance(toId, amount);
+
+        // 10. Audit row in the SAME transaction: it exists if and only if the money really moved.
+        audit.record(callerId, AuditActions.TRANSFER_COMPLETED, "TRANSFER", transfer.getId().toString(),
+                Map.of("fromAccountId", fromId.toString(), "toAccountId", toId.toString(),
+                        "amountMinor", amount, "currency", transfer.getCurrency()));
 
         return new TransferOutcome(TransferResponse.from(transfer), false);
     }

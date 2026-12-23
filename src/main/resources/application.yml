@@ -26,6 +26,12 @@ vaultcore:
     secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     access-ttl: 15m
     refresh-ttl: 7d
+  rate-limit:
+    enabled: true
+    window: 1m
+    login-per-ip: 10
+    login-per-email: 5
+    transfer-per-user: 20
   # Optional: if both are set, an ADMIN user is created at startup (if missing). Dev convenience only.
   bootstrap-admin:
     email: ${ADMIN_EMAIL:}

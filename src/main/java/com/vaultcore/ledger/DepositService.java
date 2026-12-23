@@ -3,10 +3,13 @@ package com.vaultcore.ledger;
 import com.vaultcore.account.Account;
 import com.vaultcore.account.AccountRepository;
 import com.vaultcore.account.AccountStatus;
+import com.vaultcore.audit.AuditActions;
+import com.vaultcore.audit.AuditService;
 import com.vaultcore.common.exception.ApiException;
 import com.vaultcore.transfer.Transfer;
 import com.vaultcore.transfer.TransferRepository;
 import com.vaultcore.transfer.TransferStatus;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,11 +29,14 @@ public class DepositService {
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final LedgerEntryRepository ledger;
+    private final AuditService audit;
 
-    public DepositService(AccountRepository accounts, TransferRepository transfers, LedgerEntryRepository ledger) {
+    public DepositService(AccountRepository accounts, TransferRepository transfers, LedgerEntryRepository ledger,
+                          AuditService audit) {
         this.accounts = accounts;
         this.transfers = transfers;
         this.ledger = ledger;
+        this.audit = audit;
     }
 
     @Transactional
@@ -57,6 +63,9 @@ public class DepositService {
         accounts.addToBalance(source.getId(), -amountMinor);
         accounts.addToBalance(target.getId(), amountMinor);
 
+        audit.record(adminId, AuditActions.DEPOSIT, "TRANSFER", transfer.getId().toString(),
+                Map.of("accountId", target.getId().toString(), "amountMinor", amountMinor,
+                        "currency", target.getCurrency()));
         long newBalance = accounts.findById(target.getId()).orElseThrow().getCachedBalance();
         return new DepositResponse(transfer.getId(), target.getId(), amountMinor, newBalance);
     }

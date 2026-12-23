@@ -1,10 +1,16 @@
 package com.vaultcore.auth;
 
+import com.vaultcore.audit.AuditActions;
+import com.vaultcore.audit.AuditService;
 import com.vaultcore.auth.dto.LoginRequest;
 import com.vaultcore.auth.dto.RegisterRequest;
 import com.vaultcore.auth.dto.TokenResponse;
 import com.vaultcore.auth.dto.UserResponse;
 import com.vaultcore.common.exception.ApiException;
+import com.vaultcore.common.exception.RateLimitExceededException;
+import com.vaultcore.ratelimit.RateLimitProperties;
+import com.vaultcore.ratelimit.RateLimitResult;
+import com.vaultcore.ratelimit.RateLimiter;
 import com.vaultcore.user.Role;
 import com.vaultcore.user.User;
 import com.vaultcore.user.UserRepository;
@@ -17,6 +23,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -36,19 +43,26 @@ public class AuthService {
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
     private final Clock clock;
+    private final AuditService audit;
+    private final RateLimiter rateLimiter;
+    private final RateLimitProperties rateLimitProperties;
     private final SecureRandom secureRandom = new SecureRandom();
 
     /** A real BCrypt hash we compare against when the email is unknown (see login()). */
     private final String dummyHash;
 
     public AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, JwtProperties jwtProperties, Clock clock) {
+                       JwtService jwtService, JwtProperties jwtProperties, Clock clock, AuditService audit,
+                       RateLimiter rateLimiter, RateLimitProperties rateLimitProperties) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.jwtProperties = jwtProperties;
         this.clock = clock;
+        this.audit = audit;
+        this.rateLimiter = rateLimiter;
+        this.rateLimitProperties = rateLimitProperties;
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
@@ -66,12 +80,20 @@ public class AuthService {
             // Two simultaneous registrations passed the check above; the DB unique constraint caught the loser.
             throw emailTaken();
         }
+        audit.record(user.getId(), AuditActions.REGISTER, "USER", user.getId().toString(),
+                Map.of("email", email));
         return UserResponse.from(user);
     }
 
-    @Transactional
+    /**
+     * noRollbackFor: a failed login throws ApiException, but its audit row (LOGIN_FAILURE) must still be
+     * saved, so the transaction commits anyway. Without it the exception would roll the audit row back.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
     public TokenResponse login(LoginRequest request) {
-        Optional<User> found = users.findByEmail(normalize(request.email()));
+        String email = normalize(request.email());
+        enforceEmailRateLimit(email);
+        Optional<User> found = users.findByEmail(email);
 
         // Always run BCrypt, even for unknown emails, so response time does not reveal
         // whether an account exists. Same error message for every failure, for the same reason.
@@ -79,9 +101,34 @@ public class AuthService {
         boolean passwordOk = passwordEncoder.matches(request.password(), hashToCheck);
 
         if (found.isEmpty() || !passwordOk || !found.get().isEnabled()) {
+            // The client always sees the same message; the audit log records the real reason.
+            String reason = found.isEmpty() ? "unknown_email" : !passwordOk ? "bad_password" : "disabled";
+            audit.record(found.map(User::getId).orElse(null), AuditActions.LOGIN_FAILURE, "USER",
+                    found.map(u -> u.getId().toString()).orElse(null), Map.of("email", email, "reason", reason));
             throw new ApiException(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS);
         }
-        return issueTokens(found.get());
+        User user = found.get();
+        audit.record(user.getId(), AuditActions.LOGIN_SUCCESS, "USER", user.getId().toString(), null);
+        return issueTokens(user);
+    }
+
+    /**
+     * Per-email limit stops many guesses against ONE account even when they come from many IP addresses.
+     * It counts every attempt for that email (known or not), so it also reveals nothing about which
+     * emails exist. Tradeoff: someone can deliberately burn a victim's attempts and briefly block them.
+     */
+    private void enforceEmailRateLimit(String email) {
+        if (!rateLimitProperties.enabled()) {
+            return;
+        }
+        RateLimitResult result = rateLimiter.hit("login:email:" + email, rateLimitProperties.loginPerEmail(),
+                rateLimitProperties.window());
+        if (!result.allowed()) {
+            if (result.firstRejection()) {
+                audit.record(null, AuditActions.RATE_LIMITED, "LOGIN", email, Map.of("limit", result.limit()));
+            }
+            throw new RateLimitExceededException(result.retryAfterSeconds());
+        }
     }
 
     /**
@@ -99,6 +146,8 @@ public class AuthService {
             // Already used or revoked: either a replayed stolen token or a logged-out session.
             // Safest response is to kill every session of this user.
             refreshTokens.revokeAllForUser(stored.getUserId(), now);
+            audit.record(stored.getUserId(), AuditActions.TOKEN_REUSE_DETECTED, "USER",
+                    stored.getUserId().toString(), null);
             throw new ApiException(HttpStatus.UNAUTHORIZED, INVALID_REFRESH);
         }
         if (stored.getExpiresAt().isBefore(now)) {
@@ -114,8 +163,11 @@ public class AuthService {
     @Transactional
     public void logout(String rawRefreshToken) {
         // Idempotent: unknown or already-revoked tokens are silently ignored.
-        refreshTokens.findByTokenHash(hash(rawRefreshToken))
-                .ifPresent(t -> refreshTokens.revoke(t.getId(), clock.instant()));
+        refreshTokens.findByTokenHash(hash(rawRefreshToken)).ifPresent(t -> {
+            if (refreshTokens.revoke(t.getId(), clock.instant()) == 1) {
+                audit.record(t.getUserId(), AuditActions.LOGOUT, "USER", t.getUserId().toString(), null);
+            }
+        });
     }
 
     private TokenResponse issueTokens(User user) {
