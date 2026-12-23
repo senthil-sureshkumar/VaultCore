@@ -14,5 +14,6 @@ public record RateLimitProperties(
         @DefaultValue("1m") Duration window,
         @DefaultValue("10") int loginPerIp,
         @DefaultValue("5") int loginPerEmail,
-        @DefaultValue("20") int transferPerUser) {
+        @DefaultValue("20") int transferPerUser,
+        @DefaultValue("30") int lookupPerUser) {
 }

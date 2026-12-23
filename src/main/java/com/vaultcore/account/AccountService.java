@@ -1,5 +1,6 @@
 package com.vaultcore.account;
 
+import com.vaultcore.account.dto.AccountLookupResponse;
 import com.vaultcore.account.dto.AccountResponse;
 import com.vaultcore.audit.AuditActions;
 import com.vaultcore.audit.AuditService;
@@ -45,6 +46,18 @@ public class AccountService {
     public AccountResponse getOwned(UUID accountId, UUID ownerId) {
         return accounts.findByIdAndOwnerId(accountId, ownerId)
                 .map(AccountResponse::from)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account not found"));
+    }
+
+    /**
+     * Finds an account by its public number so a sender can address a transfer. System (bank) accounts
+     * are never discoverable: they look exactly like an account that does not exist.
+     */
+    @Transactional(readOnly = true)
+    public AccountLookupResponse lookup(String accountNumber) {
+        return accounts.findByAccountNumber(accountNumber)
+                .filter(a -> !a.isSystem())
+                .map(AccountLookupResponse::from)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account not found"));
     }
 

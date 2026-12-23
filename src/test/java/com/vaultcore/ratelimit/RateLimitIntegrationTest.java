@@ -27,7 +27,8 @@ import org.springframework.test.context.TestPropertySource;
         "vaultcore.rate-limit.window=30s",
         "vaultcore.rate-limit.login-per-ip=5",
         "vaultcore.rate-limit.login-per-email=3",
-        "vaultcore.rate-limit.transfer-per-user=3"})
+        "vaultcore.rate-limit.transfer-per-user=3",
+        "vaultcore.rate-limit.lookup-per-user=3"})
 class RateLimitIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
@@ -119,6 +120,24 @@ class RateLimitIntegrationTest extends AbstractIntegrationTest {
         assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(otherUser.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(api.balanceOf(alice.owner(), alice.id())).isEqualTo(99_700);   // the blocked one moved nothing
+    }
+
+    @Test
+    void accountLookupIsLimitedPerUserSoNumbersCannotBeEnumerated() {
+        Session alice = api.registerCustomer();
+        Session bob = api.registerCustomer();
+        clearCounters();
+        String path = "/api/accounts/lookup?accountNumber=VC000000000000";
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(api.call(HttpMethod.GET, path, alice.accessToken(), null, String.class).getStatusCode())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+        }
+
+        assertThat(api.call(HttpMethod.GET, path, alice.accessToken(), null, String.class).getStatusCode())
+                .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(api.call(HttpMethod.GET, path, bob.accessToken(), null, String.class).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

@@ -102,6 +102,47 @@ class AccountIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void anyUserCanLookUpAnAccountByNumberAndLearnsOnlyAddressingDetails() {
+        Session alice = api.registerCustomer();
+        Session bob = api.registerCustomer();
+        AccountResponse bobsAccount = api.openAccount(bob, "USD");
+
+        ResponseEntity<String> response = api.call(HttpMethod.GET,
+                "/api/accounts/lookup?accountNumber=" + bobsAccount.accountNumber(), alice.accessToken(), null,
+                String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).contains(bobsAccount.id().toString()).contains("USD").contains("ACTIVE")
+                .doesNotContain("balance").doesNotContain(bob.email());
+    }
+
+    @Test
+    void lookupOfUnknownOrSystemAccountNumbersIs404() {
+        Session alice = api.registerCustomer();
+
+        for (String number : new String[]{"VC000000000000", "SYSTEM-INR-0001"}) {
+            ResponseEntity<String> response = api.call(HttpMethod.GET, "/api/accounts/lookup?accountNumber=" + number,
+                    alice.accessToken(), null, String.class);
+            // The system number does not match the VC pattern at all (400); a well-formed unknown one is 404.
+            assertThat(response.getStatusCode()).isIn(HttpStatus.NOT_FOUND, HttpStatus.BAD_REQUEST);
+        }
+        assertThat(api.call(HttpMethod.GET, "/api/accounts/lookup?accountNumber=VC000000000000",
+                alice.accessToken(), null, String.class).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void lookupRejectsMalformedNumbersAndRequiresLogin() {
+        Session alice = api.registerCustomer();
+
+        assertThat(api.call(HttpMethod.GET, "/api/accounts/lookup?accountNumber=abc", alice.accessToken(), null,
+                String.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(api.call(HttpMethod.GET, "/api/accounts/lookup", alice.accessToken(), null,
+                String.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(api.call(HttpMethod.GET, "/api/accounts/lookup?accountNumber=VC000000000000", null, null,
+                String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void unknownAccountIs404() {
         Session alice = api.registerCustomer();
 

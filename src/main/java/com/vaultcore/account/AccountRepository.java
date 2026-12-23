@@ -37,6 +37,8 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     boolean existsByAccountNumber(String accountNumber);
 
+    Optional<Account> findByAccountNumber(String accountNumber);
+
     /**
      * Adds (or subtracts, if negative) from the cached balance in ONE SQL statement:
      * "balance = balance + delta" is atomic in the database, so concurrent calls cannot overwrite each other.

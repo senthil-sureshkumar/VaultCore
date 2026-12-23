@@ -23,6 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Limits two endpoints before any controller or database work happens:
  *   POST /api/auth/login  per client IP address   (stops one machine guessing many accounts)
  *   POST /api/transfers   per logged-in user      (stops a stolen token or a bug draining money fast)
+ *   GET  /api/accounts/lookup  per logged-in user (stops guessing account numbers one by one)
  * Per-email login limiting lives in AuthService, because the email is inside the request body.
  *
  * Runs AFTER JwtAuthenticationFilter so the user is already known. Not a @Component: SecurityConfig
@@ -56,10 +57,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     /** Returns null when the request is not one we limit. */
     private RateLimitResult check(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        if (HttpMethod.GET.matches(request.getMethod()) && "/api/accounts/lookup".equals(path)) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
+                return limiter.hit("lookup:user:" + user.userId(), properties.lookupPerUser(), properties.window());
+            }
+            return null;
+        }
         if (!HttpMethod.POST.matches(request.getMethod())) {
             return null;
         }
-        String path = request.getRequestURI();
         if ("/api/auth/login".equals(path)) {
             return limiter.hit("login:ip:" + request.getRemoteAddr(), properties.loginPerIp(), properties.window());
         }

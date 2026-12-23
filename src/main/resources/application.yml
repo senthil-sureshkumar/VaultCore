@@ -32,6 +32,7 @@ vaultcore:
     login-per-ip: 10
     login-per-email: 5
     transfer-per-user: 20
+    lookup-per-user: 30
   # Optional: if both are set, an ADMIN user is created at startup (if missing). Dev convenience only.
   bootstrap-admin:
     email: ${ADMIN_EMAIL:}
