@@ -1,4 +1,6 @@
 # Local development infrastructure only. Credentials here are dev-only values.
+# Host ports can be changed if 5432/6379 are taken: set POSTGRES_PORT / REDIS_PORT (the API reads the same REDIS_PORT;
+# for Postgres also set DB_URL, e.g. jdbc:postgresql://localhost:5433/vaultcore).
 services:
   postgres:
     image: postgres:16-alpine
@@ -7,7 +9,7 @@ services:
       POSTGRES_USER: vaultcore
       POSTGRES_PASSWORD: vaultcore
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +21,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
