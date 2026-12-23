@@ -8,6 +8,21 @@ retries, and cannot overdraw an account however many requests arrive at the same
 Docker Compose, JUnit 5 and Testcontainers. The web app is React 19 + TypeScript + Vite
 (see [frontend/README.md](frontend/README.md)).
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.jpg) | ![Accounts, one total per currency](docs/screenshots/02-accounts.jpg) |
+| **Sign in.** | **Accounts.** One total per currency, never added together. |
+| ![Account history](docs/screenshots/03-account-history.jpg) | ![Send money](docs/screenshots/04-send-money.jpg) |
+| **Account history.** Newest first, paginated, with the counterparty. | **Send money.** Look up the recipient by account number; amounts are checked before anything is sent. |
+| ![Review before sending](docs/screenshots/05-review-transfer.jpg) | ![Money sent](docs/screenshots/06-money-sent.jpg) |
+| **Review.** Nothing moves until you confirm. | **Sent.** The dial clicks shut. A retry after a dropped connection reuses the same Idempotency-Key. |
+| ![Admin: reconciliation and audit log](docs/screenshots/07-admin-reconciliation-audit.jpg) | ![Swagger UI](docs/screenshots/08-api-docs.jpg) |
+| **Admin.** Reconciliation check and the filterable audit log. | **API docs.** Swagger UI at `/swagger-ui.html`. |
+
+The screenshots show demo data from a local development database.
+
 ## Run it
 
 You need Docker Desktop, JDK 21 and Node 20.19 or newer.
