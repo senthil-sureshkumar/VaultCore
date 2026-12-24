@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Field } from '../components/ui';
+import { Field, Note } from '../components/ui';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { describeError } from '../lib/errors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  useDocumentTitle(mode === 'login' ? 'Sign in' : 'Create an account');
   const { login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -102,9 +104,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Field>
 
           {error != null && (
-            <div className="note note-error" role="alert">
+            <Note tone="error" role="alert">
               {error instanceof ApiError && error.status === 409 ? 'That email already has an account. Sign in instead.' : describeError(error)}
-            </div>
+            </Note>
           )}
 
           <button type="submit" className="button button-primary" disabled={busy}>

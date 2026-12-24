@@ -22,7 +22,11 @@
   --font-body: 'Public Sans Variable', 'Segoe UI', system-ui, sans-serif;
 
   --radius: 6px;
-  --measure: 56rem;
+  --measure: 60rem;
+
+  color-scheme: light;
+  accent-color: var(--teal-900);
+  scrollbar-color: var(--teal-700) var(--mist);
 }
 
 *,
@@ -43,6 +47,29 @@ body {
   font-size: 1rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'tnum' 0;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--teal-950);
+}
+
+input,
+select {
+  caret-color: var(--teal-700);
+}
+input::placeholder {
+  color: #6b7d81;
+  opacity: 1;
+}
+input:disabled,
+select:disabled {
+  background: var(--mist);
+  color: var(--ink-soft);
+  cursor: not-allowed;
 }
 
 h1,
@@ -69,6 +96,7 @@ h2 {
 
 p {
   margin: 0 0 0.75rem;
+  text-wrap: pretty;
 }
 
 a {
@@ -349,13 +377,39 @@ input[aria-invalid='true'] {
 /* ───────── Notes ───────── */
 .note {
   display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
-  justify-content: space-between;
+  gap: 0.65rem;
+  align-items: flex-start;
   padding: 0.7rem 0.95rem;
   border-radius: var(--radius);
   border: 1.5px solid;
   margin: 0.75rem 0;
+}
+.note-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.12rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.note-body {
+  flex: 1;
+  min-width: 0;
+}
+.note-body > p:last-child {
+  margin-bottom: 0;
+}
+.note-error .note-icon {
+  color: var(--debit);
+}
+.note-warn .note-icon {
+  color: var(--brass-deep);
+}
+.note-ok .note-icon {
+  color: var(--credit);
 }
 .note-error {
   background: var(--error-bg);
@@ -394,6 +448,49 @@ input[aria-invalid='true'] {
   border: 2px solid var(--teal-700);
   border-top-color: transparent;
   animation: spin 0.8s linear infinite;
+}
+
+/* ───────── Loading skeleton ───────── */
+.skeleton {
+  border-top: 1.5px solid var(--ink);
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.skeleton-bar {
+  display: block;
+  height: 0.8rem;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--teal-100) 0%, #e6eeee 50%, var(--teal-100) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-bar-short {
+  width: 22%;
+  height: 0.65rem;
+}
+.skeleton-bar-amount {
+  width: 5.5rem;
+  height: 1.1rem;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 
 .empty {
@@ -482,8 +579,42 @@ input[aria-invalid='true'] {
   color: inherit;
   text-decoration: none;
 }
+a.ledger-row {
+  transition: background-color 0.15s;
+}
 a.ledger-row:hover {
   background: var(--paper);
+}
+a.ledger-row:hover .chevron {
+  transform: translateX(3px);
+  stroke: var(--teal-900);
+}
+a.ledger-row:focus-visible {
+  outline-offset: -3px;
+}
+.currency-chip {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--teal-100);
+  color: var(--teal-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.chevron {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease-out, stroke 0.15s;
 }
 .ledger-row-static {
   border-bottom: 0;
@@ -807,5 +938,15 @@ a.ledger-row:hover {
   }
   .dial-check {
     stroke-dashoffset: 0;
+  }
+  .skeleton-bar {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .note,
+  .currency-chip {
+    border: 1.5px solid CanvasText;
   }
 }

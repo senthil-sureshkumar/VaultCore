@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { GuestOnly, RequireAuth, RequireRole } from './components/RouteGuards';
-import { Empty } from './components/ui';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { AccountPage } from './pages/AccountPage';
 import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
@@ -26,7 +26,7 @@ export function App() {
           <Route element={<RequireRole role="ADMIN" />}>
             <Route path="admin" element={<AdminPage />} />
           </Route>
-          <Route path="*" element={<Empty title="Page not found">That page doesn't exist.</Empty>} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
 

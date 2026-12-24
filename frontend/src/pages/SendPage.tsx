@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { accountsApi, transfersApi } from '../api/endpoints';
 import type { AccountLookup, TransferOutcome } from '../api/types';
-import { Empty, ErrorNote, Field, LockDial, Spinner } from '../components/ui';
+import { Empty, ErrorNote, Field, LockDial, Note, RowsSkeleton } from '../components/ui';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useFetch } from '../hooks/useFetch';
 import { formatAccountNumber, isValidAccountNumber, normalizeAccountNumber } from '../lib/accountNumber';
 import { describeError, FormProblem, outcomeIsUncertain } from '../lib/errors';
@@ -12,6 +13,7 @@ import { formatMoney, parseAmountToMinor } from '../lib/money';
 type Step = 'form' | 'review' | 'sending' | 'done';
 
 export function SendPage() {
+  useDocumentTitle('Send money');
   const [params] = useSearchParams();
   const accounts = useFetch((signal) => accountsApi.list(signal), []);
 
@@ -119,7 +121,7 @@ export function SendPage() {
     setStep('form');
   }
 
-  if (accounts.loading && !accounts.data) return <Spinner label="Loading your accounts" />;
+  if (accounts.loading && !accounts.data) return <RowsSkeleton label="Loading your accounts" rows={2} />;
   if (accounts.error != null && !accounts.data) return <ErrorNote error={accounts.error} onRetry={accounts.reload} />;
   if (usable.length === 0) {
     return (
@@ -184,12 +186,12 @@ export function SendPage() {
         </dl>
 
         {sendError != null && (
-          <div className="note note-error" role="alert">
+          <Note tone="error" role="alert">
             <span>
               {describeError(sendError)}
               {outcomeIsUncertain(sendError) && ' If the money already left, trying again will not send it twice.'}
             </span>
-          </div>
+          </Note>
         )}
 
         <div className="actions">
@@ -254,9 +256,9 @@ export function SendPage() {
         </Field>
         <ErrorNote error={lookupError} />
         {recipient && (
-          <p className="note note-ok" role="status">
+          <Note tone="ok" role="status">
             Found {formatAccountNumber(recipient.accountNumber)}. It holds {recipient.currency}.
-          </p>
+          </Note>
         )}
 
         <Field id="amount" label={`Amount${from ? ` (${from.currency})` : ''}`} error={amountInput !== '' && amountMinor === null ? 'Enter an amount like 250 or 99.50.' : undefined}>
@@ -275,7 +277,7 @@ export function SendPage() {
           />
         </Field>
 
-        {problem && recipient && amountInput !== '' && <p className="note note-warn">{problem}</p>}
+        {problem && recipient && amountInput !== '' && <Note tone="warn">{problem}</Note>}
 
         <button type="submit" className="button button-primary" disabled={problem !== null}>
           Review transfer

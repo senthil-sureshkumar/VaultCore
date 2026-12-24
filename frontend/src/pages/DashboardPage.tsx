@@ -2,10 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { accountsApi } from '../api/endpoints';
 import type { Account } from '../api/types';
-import { ErrorNote, Empty, Spinner } from '../components/ui';
+import { ChevronRight, ErrorNote, Empty, RowsSkeleton } from '../components/ui';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useFetch } from '../hooks/useFetch';
 import { formatAccountNumber } from '../lib/accountNumber';
 import { CURRENCIES, formatMoney, type Currency } from '../lib/money';
+
+const CURRENCY_SYMBOL: Record<Currency, string> = { INR: '₹', USD: '$', EUR: '€' };
 
 function totalsByCurrency(accounts: Account[]): Array<[Currency, number]> {
   // Balances in different currencies are never added together: that would be meaningless.
@@ -17,6 +20,7 @@ function totalsByCurrency(accounts: Account[]): Array<[Currency, number]> {
 }
 
 export function DashboardPage() {
+  useDocumentTitle('Your accounts');
   const { data, error, loading, reload } = useFetch((signal) => accountsApi.list(signal), []);
   const totals = useMemo(() => totalsByCurrency(data ?? []), [data]);
 
@@ -24,7 +28,7 @@ export function DashboardPage() {
     <>
       <h1>Your accounts</h1>
 
-      {loading && !data && <Spinner label="Loading your accounts" />}
+      {loading && !data && <RowsSkeleton label="Loading your accounts" rows={2} />}
       {error != null && !data && <ErrorNote error={error} onRetry={reload} />}
 
       {data && (
@@ -50,12 +54,16 @@ export function DashboardPage() {
               {data.map((a) => (
                 <li key={a.id}>
                   <Link to={`/accounts/${a.id}`} className="ledger-row">
+                    <span className="currency-chip" aria-hidden="true">
+                      {CURRENCY_SYMBOL[a.currency]}
+                    </span>
                     <span className="ledger-main">
                       <span className="ledger-title">{a.currency} account</span>
                       <span className="ledger-sub">{formatAccountNumber(a.accountNumber)}</span>
                     </span>
                     {a.status !== 'ACTIVE' && <span className="badge badge-warn">{a.status.toLowerCase()}</span>}
                     <span className="ledger-amount">{formatMoney(a.balanceMinor, a.currency)}</span>
+                    <ChevronRight />
                   </Link>
                 </li>
               ))}

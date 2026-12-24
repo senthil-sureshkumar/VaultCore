@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { accountsApi } from '../api/endpoints';
-import { Empty, ErrorNote, Spinner } from '../components/ui';
+import { Empty, ErrorNote, Note, RowsSkeleton, Spinner } from '../components/ui';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useFetch } from '../hooks/useFetch';
 import { formatAccountNumber, isSystemAccountNumber } from '../lib/accountNumber';
 import { formatWhen } from '../lib/dates';
@@ -12,6 +13,7 @@ import { formatMoney } from '../lib/money';
 const PAGE_SIZE = 10;
 
 export function AccountPage() {
+  useDocumentTitle('Account');
   const { id = '' } = useParams();
   const [page, setPage] = useState(0);
 
@@ -54,11 +56,11 @@ export function AccountPage() {
           Send money
         </Link>
       ) : (
-        <p className="note note-warn">This account is {account.status.toLowerCase()}, so it can't send or receive money.</p>
+        <Note tone="warn">This account is {account.status.toLowerCase()}, so it can't send or receive money.</Note>
       )}
 
       <h2>Transactions</h2>
-      {history.loading && !pageData && <Spinner label="Loading transactions" />}
+      {history.loading && !pageData && <RowsSkeleton label="Loading transactions" rows={4} />}
       {history.error != null && !pageData && (
         <ErrorNote
           error={history.error instanceof ApiError && history.error.status === 404 ? new FormProblem('Account not found') : history.error}

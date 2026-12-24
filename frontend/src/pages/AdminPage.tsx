@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { accountsApi, adminApi } from '../api/endpoints';
 import type { AccountLookup, DepositResult, ReconciliationReport } from '../api/types';
-import { Empty, ErrorNote, Field, Spinner } from '../components/ui';
+import { Empty, ErrorNote, Field, Note, RowsSkeleton } from '../components/ui';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useFetch } from '../hooks/useFetch';
 import { isValidAccountNumber, normalizeAccountNumber } from '../lib/accountNumber';
 import { FormProblem } from '../lib/errors';
@@ -10,6 +11,7 @@ import { formatWhen } from '../lib/dates';
 import { formatMoney, formatPlain, parseAmountToMinor } from '../lib/money';
 
 export function AdminPage() {
+  useDocumentTitle('Admin');
   return (
     <>
       <h1>Admin</h1>
@@ -63,9 +65,9 @@ function DepositSection() {
         </Field>
         <ErrorNote error={error} />
         {result && target && (
-          <p className="note note-ok" role="status">
+          <Note tone="ok" role="status">
             Deposited {formatMoney(result.amountMinor, target.currency)}. New balance {formatMoney(result.balanceMinor, target.currency)}.
-          </p>
+          </Note>
         )}
         <button type="submit" className="button button-primary" disabled={busy}>
           {busy ? 'Depositing…' : 'Deposit'}
@@ -101,12 +103,12 @@ function ReconciliationSection() {
       </button>
       <ErrorNote error={error} />
       {report && report.healthy && (
-        <p className="note note-ok" role="status">
+        <Note tone="ok" role="status">
           All balances match the ledger, and every transfer has equal debits and credits.
-        </p>
+        </Note>
       )}
       {report && !report.healthy && (
-        <div className="note note-error" role="alert">
+        <Note tone="error" role="alert">
           <div>
             <p>
               <strong>The books do not balance.</strong>
@@ -128,7 +130,7 @@ function ReconciliationSection() {
               </ul>
             )}
           </div>
-        </div>
+        </Note>
       )}
     </section>
   );
@@ -175,7 +177,7 @@ function AuditSection() {
         </select>
       </div>
 
-      {loading && !data && <Spinner label="Loading the audit log" />}
+      {loading && !data && <RowsSkeleton label="Loading the audit log" rows={4} />}
       {error != null && <ErrorNote error={error} onRetry={reload} />}
       {data && data.content.length === 0 && <Empty title="Nothing recorded for this filter" />}
       {data && data.content.length > 0 && (
